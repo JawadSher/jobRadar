@@ -15,7 +15,7 @@ import re
 from typing import Any
 
 from .fetch import Job
-from .providers import LLMError, Provider, resolve
+from .providers import LLMError, Provider, UnsupportedDocument, resolve
 
 _FENCE_OPEN = re.compile(r"^\s*```(?:json|JSON)?\s*", re.M)
 _FENCE_CLOSE = re.compile(r"\s*```\s*$", re.M)
@@ -102,7 +102,7 @@ def build_profile(resume_bytes: bytes | None = None, resume_text: str | None = N
         try:
             raw = provider.complete_document(
                 model, PROFILE_PROMPT, resume_bytes, PROFILE_MAX_TOKENS)
-        except LLMError as e:
+        except UnsupportedDocument as e:
             raise LLMError(
                 f"{e}\nTip: export your resume to .txt and re-run, or set "
                 f"DRAFT_PROVIDER=anthropic|gemini for PDF support."

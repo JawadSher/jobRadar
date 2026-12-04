@@ -175,8 +175,8 @@ Pick a fast/cheap model for screening and a stronger one for drafting, and put
 them in `.env`:
 
 ```bash
-SCREEN_MODEL=gemini-3.5-flash-lite
-DRAFT_MODEL=gemini-3.6-flash
+SCREEN_MODEL=gemini-3.8-flash
+DRAFT_MODEL=gemini-3.8-flash
 ```
 
 Screening reads every surviving job, so it wants cheap. Drafting runs about five
@@ -358,8 +358,8 @@ for you on a schedule, for free, with your laptop closed.
    | Variable | Value |
    |---|---|
    | `LLM_PROVIDER` | `gemini` |
-   | `SCREEN_MODEL` | `gemini-3.5-flash-lite` |
-   | `DRAFT_MODEL` | `gemini-3.6-flash` |
+   | `SCREEN_MODEL` | `gemini-3.8-flash` |
+   | `DRAFT_MODEL` | `gemini-3.8-flash` |
 
 3. Go to the **Actions** tab and enable workflows (forks start with them off).
 
