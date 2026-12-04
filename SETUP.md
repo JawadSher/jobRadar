@@ -6,7 +6,7 @@ have nothing installed.
 **Time:** about 20 minutes. **Cost:** ₹0 — the free tier of any provider covers
 this comfortably, because a full day of running is only ~10 API calls.
 
-**What you end up with:** an email every weekday morning with the 5 jobs worth
+**What you end up with:** an email every morning with the 5 jobs worth
 your time, each with tailored resume bullets, honest gaps, and a draft cover
 note. You read it, edit it, and apply yourself. The tool never submits anything.
 
@@ -46,8 +46,8 @@ reinstall with the PATH box ticked.
 on the repo → **Download ZIP** → unzip it. Or, if you have git:
 
 ```bash
-git clone https://github.com/<owner>/jobhunt.git
-cd jobhunt
+git clone https://github.com/<owner>/JobRadar.git
+cd JobRadar
 ```
 
 **If you want it to email you automatically every morning** (this is the whole
@@ -96,7 +96,7 @@ re-activate it every time you open a new terminal.
 Before touching keys or resumes, check your install:
 
 ```bash
-python -m jobhunt run --mock --scorer keyword
+python -m job_radar run --mock --scorer keyword
 ```
 
 `--mock` uses bundled fake job postings instead of the network, and
@@ -168,7 +168,7 @@ Now check which models your key can actually use — model names change often,
 and a stale name gives you a confusing 404:
 
 ```bash
-python -c "import os,sys,requests; sys.path.insert(0,'.'); from jobhunt.cli import _load_env; _load_env(); print('\n'.join(m['name'].replace('models/','') for m in requests.get('https://generativelanguage.googleapis.com/v1beta/models', params={'key':os.environ['GEMINI_API_KEY']}).json()['models'] if 'generateContent' in m.get('supportedGenerationMethods',[])))"
+python -c "import os,sys,requests; sys.path.insert(0,'.'); from job_radar.cli import _load_env; _load_env(); print('\n'.join(m['name'].replace('models/','') for m in requests.get('https://generativelanguage.googleapis.com/v1beta/models', params={'key':os.environ['GEMINI_API_KEY']}).json()['models'] if 'generateContent' in m.get('supportedGenerationMethods',[])))"
 ```
 
 Pick a fast/cheap model for screening and a stronger one for drafting, and put
@@ -193,7 +193,7 @@ list your key printed.
 Put your resume in the project folder, then:
 
 ```bash
-python -m jobhunt profile --resume resume.pdf
+python -m job_radar profile --resume resume.pdf
 ```
 
 This writes `profile.json`. **Open it and fix anything wrong** — this file is
@@ -276,7 +276,7 @@ nothing every day is a slug you need to fix.
 Use `--limit` the first time so a bad filter can't burn through your quota:
 
 ```bash
-python -m jobhunt run --limit 10
+python -m job_radar run --limit 10
 ```
 
 Then open **`out/tracker.csv`** and read the `score` and `reason` columns. This
@@ -291,7 +291,7 @@ is your tuning feedback loop:
 Once the reasons look sensible:
 
 ```bash
-python -m jobhunt run
+python -m job_radar run
 ```
 
 Open `out/digest.html`.
@@ -320,7 +320,7 @@ MAIL_TO=you@gmail.com
 Then:
 
 ```bash
-python -m jobhunt run --send
+python -m job_radar run --send
 ```
 
 ---
@@ -333,8 +333,8 @@ for you on a schedule, for free, with your laptop closed.
 1. Push your `config.yaml` and `companies.yaml` changes to your fork.
    **`.env`, `profile.json`, your resume and `seen.json` are all gitignored and
    will not be pushed** — that's deliberate. Nothing personal enters git, so a
-   public fork is fine. Your key and profile go in as secrets in the next step,
-   and `seen.json` is carried between runs by GitHub's cache.
+   public fork is fine. Your API and mail credentials go in as secrets in the
+   next step, and `seen.json` is carried between runs by GitHub's cache.
 
 2. In your fork: **Settings → Secrets and variables → Actions**.
 
@@ -342,13 +342,18 @@ for you on a schedule, for free, with your laptop closed.
 
    | Secret | Value |
    |---|---|
-   | `PROFILE_JSON` | the entire contents of your local `profile.json`, pasted |
+   | `RESUME_URL` | Google Drive sharing link for your current resume PDF |
    | `GEMINI_API_KEY` | your key (or `GROQ_API_KEY` / `ANTHROPIC_API_KEY`) |
    | `SMTP_USER` | your Gmail address |
    | `SMTP_PASS` | your 16-character App Password |
    | `MAIL_TO` | where the digest should go |
 
-   And these under **Variables**:
+   Set the resume's General access to **Anyone with the link** so Actions can
+   download it. Each run downloads the PDF and regenerates `profile.json` before
+   looking for jobs, so resume edits are picked up without changing a profile
+   secret.
+
+   You can also set these under **Variables**:
 
    | Variable | Value |
    |---|---|
@@ -362,10 +367,11 @@ for you on a schedule, for free, with your laptop closed.
    Run workflow**, tick **dry_run**, and run it. That builds the digest and
    uploads it as a downloadable artifact without emailing anyone.
 
-5. If that's green, you're done. It runs at **06:00 IST every weekday**.
+5. If that's green, you're done. It runs at **06:00 Pakistan time (UTC+5),
+   every day**. GitHub Actions uses UTC, so the workflow cron is `0 1 * * *`.
 
 To change the time, edit the `cron` line in `.github/workflows/daily.yml`. It's
-in UTC, so subtract 5 hours 30 minutes from your intended IST time.
+in UTC, so subtract 5 hours from your intended Pakistan time.
 
 ---
 
@@ -374,8 +380,8 @@ in UTC, so subtract 5 hours 30 minutes from your intended IST time.
 When you apply to something, mark it so you can track your funnel:
 
 ```bash
-python -m jobhunt applied "greenhouse:cloudflare:7462799"   # the id is in the digest
-python -m jobhunt stats
+python -m job_radar applied "greenhouse:cloudflare:7462799"   # the id is in the digest
+python -m job_radar stats
 ```
 
 `out/tracker.csv` opens in Excel or Google Sheets.
@@ -395,10 +401,10 @@ once; that's the only downside, and it's harmless.
 | `python: command not found` | PATH box unticked during install | reinstall Python, tick "Add to PATH" |
 | `No module named pip` | incomplete install | `python -m ensurepip --upgrade` |
 | PowerShell: "running scripts is disabled" | default execution policy | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` |
-| `No module named jobhunt` | wrong folder, or venv not active | `cd` into the project root, re-activate `.venv` |
+| `No module named job_radar` | wrong folder, or venv not active | `cd` into the project root, re-activate `.venv` |
 | `GEMINI_API_KEY is not set` | `.env` missing, or the key line is blank | check `.env` sits next to `config.yaml` |
 | `gemini HTTP 404` | model name retired | re-run the model-list command in Step 6 |
-| `gemini stopped early (finishReason=MAX_TOKENS)` | reasoning models spend output tokens thinking | raise the ceilings in `jobhunt/llm.py` |
+| `gemini stopped early (finishReason=MAX_TOKENS)` | reasoning models spend output tokens thinking | raise the ceilings in `job_radar/llm.py` |
 | `prefilter: 3000 -> 0` | filters too tight | loosen `include_titles` / `locations` |
 | `HTTP 404` next to a company | dead slug, company changed ATS | fix or delete it in `companies.yaml` |
 | SMTP `Username and Password not accepted` | using your Google password | use a 16-character App Password |

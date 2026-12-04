@@ -1,4 +1,4 @@
-"""jobhunt CLI: profile -> fetch -> prefilter -> screen -> draft -> digest -> mail.
+"""Job Radar CLI: profile -> fetch -> prefilter -> screen -> draft -> digest -> mail.
 
 The agent never submits an application. It finds, filters, ranks and drafts.
 A human reads the digest, edits the note, and presses submit.
@@ -11,6 +11,7 @@ import os
 import sys
 from pathlib import Path
 
+import requests
 import yaml
 
 from . import digest as digest_mod
@@ -19,6 +20,7 @@ from .fetch import fetch_all
 from .mock import fetch_all_mock
 from .prefilter import prefilter
 from .providers import LLMError, resolve
+from .resume import download_resume
 from .store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,37 +53,43 @@ def _load_profile(cfg: dict, allow_sample: bool) -> dict | None:
     sample = ROOT / "profile.example.json"
     if allow_sample and sample.exists():
         print(f"  ! {path} missing — using {sample.name} for this dry run.")
-        print("    Build the real one: python -m jobhunt profile --resume resume.pdf")
+        print("    Build the real one: python -m job_radar profile --resume resume.pdf")
         return json.loads(sample.read_text(encoding="utf-8"))
 
-    print(f"missing {path} — run `python -m jobhunt profile --resume <file>` first")
+    print(f"missing {path} — run `python -m job_radar profile --resume <file>` first")
     return None
 
 
 # ------------------------------------------------------------------ profile --
 def cmd_profile(args) -> int:
-    src = Path(args.resume)
-    if not src.exists():
-        print(f"resume not found: {src}")
-        return 1
-    is_pdf = src.suffix.lower() == ".pdf"
-
     try:
+        if args.resume_url:
+            print("downloading latest resume from Google Drive ...")
+            resume_bytes = download_resume(args.resume_url)
+            resume_text = None
+            is_pdf = True
+        else:
+            src = Path(args.resume)
+            if not src.exists():
+                print(f"resume not found: {src}")
+                return 1
+            is_pdf = src.suffix.lower() == ".pdf"
+            resume_bytes = src.read_bytes() if is_pdf else None
+            resume_text = None if is_pdf else src.read_text(encoding="utf-8", errors="replace")
         provider, model = resolve("draft")
-        print(f"reading {src.name} via {provider.name}/{model} ...")
+        print(f"building profile via {provider.name}/{model} ...")
         profile = llm.build_profile(
-            resume_bytes=src.read_bytes() if is_pdf else None,
-            resume_text=None if is_pdf else src.read_text(encoding="utf-8", errors="replace"),
+            resume_bytes=resume_bytes,
+            resume_text=resume_text,
             is_pdf=is_pdf, provider=provider, model=model,
         )
-    except (LLMError, ValueError) as e:
+    except (LLMError, ValueError, OSError, requests.RequestException) as e:
         print(f"profile extraction failed: {e}")
         return 1
 
     Path(args.out).write_text(json.dumps(profile, indent=2, ensure_ascii=False),
                               encoding="utf-8")
-    print(f"wrote {args.out}\n")
-    print(json.dumps(profile, indent=2, ensure_ascii=False)[:900])
+    print(f"wrote refreshed profile to {args.out}")
     return 0
 
 
@@ -121,8 +129,14 @@ def cmd_run(args) -> int:
         print(f"  --limit {args.limit} applied")
 
     if not jobs:
-        subject, doc = digest_mod.build([], scanned, 0, store.stats())
+        subject, doc = digest_mod.build([], scanned, candidates, store.stats())
         path = digest_mod.write(doc, cfg.get("digest_file", "out/digest.html"))
+        if args.send:
+            try:
+                mailer.send(subject, doc)
+            except Exception as e:
+                print(f"  ! email failed ({type(e).__name__}: {e}) — digest remains at {path}")
+                return 1
         print(f"\nnothing new today. preview: {path}")
         return 0
 
@@ -186,6 +200,8 @@ def cmd_run(args) -> int:
             sent = True
         except Exception as e:  # bad app password, blocked port, offline
             print(f"  ! email failed ({type(e).__name__}: {e}) — digest still on disk")
+            # Leave these jobs unseen so tomorrow's run retries delivery.
+            return 1
     else:
         print("  --send not passed, email skipped")
 
@@ -218,13 +234,15 @@ def cmd_stats(args) -> int:
 def main(argv=None) -> int:
     _load_env()
     p = argparse.ArgumentParser(
-        prog="jobhunt",
+        prog="job_radar",
         description="Personal job-search agent. Finds and drafts; never submits.")
     p.add_argument("--config", default="config.yaml")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser("profile", help="turn a resume into profile.json")
-    sp.add_argument("--resume", required=True, help="path to a .pdf, .txt or .md resume")
+    resume_source = sp.add_mutually_exclusive_group(required=True)
+    resume_source.add_argument("--resume", help="path to a .pdf, .txt or .md resume")
+    resume_source.add_argument("--resume-url", help="public Google Drive resume sharing URL")
     sp.add_argument("--out", default="profile.json")
     sp.set_defaults(func=cmd_profile)
 

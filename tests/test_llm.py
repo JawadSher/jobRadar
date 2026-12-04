@@ -16,9 +16,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jobhunt import llm, providers
-from jobhunt.fetch import Job
-from jobhunt.providers import LLMError, Provider
+from job_radar import llm, providers
+from job_radar.fetch import Job
+from job_radar.providers import LLMError, Provider
 
 PROFILE = {"core_skills": ["Go", "Kubernetes"], "target_titles": ["Backend Engineer"],
            "seniority": "mid", "years_experience": 3}

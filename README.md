@@ -1,4 +1,4 @@
-# jobhunt
+# Job Radar
 
 A personal job-search agent. It reads public ATS APIs every morning, throws away
 the ~99% that don't fit you, scores what's left against your resume, drafts an
@@ -23,12 +23,12 @@ read the digest, edit the cover note, and press submit yourself.
 ## Run it in 30 seconds, no API key
 
 ```bash
-git clone <your-repo> && cd jobhunt
+git clone <your-repo> && cd JobRadar
 python -m venv .venv && .venv/Scripts/activate      # Windows
 # python -m venv .venv && source .venv/bin/activate # macOS/Linux
 pip install -r requirements.txt
 
-python -m jobhunt run --mock --scorer keyword
+python -m job_radar run --mock --scorer keyword
 ```
 
 `--mock` runs bundled fixtures through the **real parsers** — no network.
@@ -103,7 +103,7 @@ max_per_digest: 5
 
 ```bash
 cp .env.example .env      # add ANTHROPIC_API_KEY
-python -m jobhunt profile --resume resume.pdf
+python -m job_radar profile --resume resume.pdf
 ```
 
 PDFs go over as a base64 document block (Anthropic and Gemini both read them
@@ -116,10 +116,10 @@ got wrong, and keep it out of version control.
 ### 4. Run it
 
 ```bash
-python -m jobhunt run                    # build the digest
-python -m jobhunt run --send             # ...and email it
-python -m jobhunt run --limit 10         # cost guard while tuning
-python -m jobhunt run --no-draft         # screen only, skip the expensive pass
+python -m job_radar run                    # build the digest
+python -m job_radar run --send             # ...and email it
+python -m job_radar run --limit 10         # cost guard while tuning
+python -m job_radar run --no-draft         # screen only, skip the expensive pass
 ```
 
 ---
@@ -148,7 +148,7 @@ DRAFT_MODEL=claude-sonnet-5
 Everything except Anthropic goes over plain `requests`, so you can delete the
 `anthropic` line from `requirements.txt` and still run the whole thing.
 
-Adding a provider is one class in [`jobhunt/providers.py`](jobhunt/providers.py)
+Adding a provider is one class in [`job_radar/providers.py`](job_radar/providers.py)
 with a `complete()` method, plus an entry in the `PROVIDERS` dict.
 
 ---
@@ -160,8 +160,8 @@ already been shown is never shown again. It's gitignored: it's yours, and
 shipping one would break the first run for anyone who cloned the repo.
 
 ```bash
-python -m jobhunt applied "greenhouse:stripe:5501001"   # id is in the digest
-python -m jobhunt stats                                 # + CSV export
+python -m job_radar applied "greenhouse:stripe:5501001"   # id is in the digest
+python -m job_radar stats                                 # + CSV export
 ```
 
 `out/tracker.csv` opens in any spreadsheet.
@@ -170,25 +170,32 @@ python -m jobhunt stats                                 # + CSV export
 
 ## Scheduling
 
-[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs it at 06:00 IST
-on weekdays. `seen.json` is carried between runs with `actions/cache`, not
-committed — it's personal, and a `seen.json` in the repo would mark every job as
-already-seen for anyone who cloned it. Nothing personal ever enters git.
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs at 06:00
+Pakistan time (UTC+5), every day. Each run downloads the latest public Google
+Drive resume PDF and rebuilds `profile.json` before fetching jobs. The resume
+and derived profile remain out of git. `seen.json` persists between runs with
+`actions/cache` so jobs are not repeated.
 
 Repository **secrets** to set (Settings → Secrets and variables → Actions):
 
 | Secret | What |
 |---|---|
-| `PROFILE_JSON` | the entire contents of your local `profile.json` |
+| `RESUME_URL` | Google Drive sharing link for the current resume PDF |
 | `ANTHROPIC_API_KEY` | (or `GEMINI_API_KEY` / `GROQ_API_KEY`) |
 | `SMTP_USER` / `SMTP_PASS` | Gmail address + **App Password**, not your login |
 | `MAIL_TO` | where the digest goes |
 
 Optional repository **variables**: `LLM_PROVIDER`, `SCREEN_PROVIDER`,
-`DRAFT_PROVIDER`, `SCREEN_MODEL`, `DRAFT_MODEL`.
+`DRAFT_PROVIDER`, `SCREEN_MODEL`, and `DRAFT_MODEL`. Add `RESUME_URL` as a
+repository secret under Settings → Secrets and variables → Actions, using your
+publicly shared Google Drive PDF link. Allow anyone with the link to view the
+file. The Actions workflow defaults to Gemini; add `GEMINI_API_KEY`, or select
+another configured provider and add its key.
 
 Trigger it by hand first — Actions → *daily job digest* → *Run workflow*, with
-`dry_run` ticked to build the digest artifact without emailing.
+`dry_run` ticked to refresh the profile and build the digest artifact without
+emailing. Scheduled runs send an email even when no roles match. If email
+delivery fails, the workflow fails and matching jobs remain eligible for retry.
 
 Gmail needs an [App Password](https://myaccount.google.com/apppasswords); your
 normal password stops working once 2FA is on.
@@ -198,7 +205,7 @@ normal password stops working once 2FA is on.
 ## Layout
 
 ```
-jobhunt/
+job_radar/
   fetch.py       Job dataclass, strip_html, 3 pure parsers, fetch_all
   prefilter.py   title/location/freshness gate — no LLM, no cost
   providers.py   the swappable provider interface + 5 backends

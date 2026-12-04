@@ -23,16 +23,24 @@
 # noise and makes the prefilter counts impossible to reason about.
 
 companies:
-  - {ats: greenhouse, slug: stripe,      name: Stripe}
-  - {ats: greenhouse, slug: databricks,  name: Databricks}
-  - {ats: greenhouse, slug: cloudflare,  name: Cloudflare}
-  - {ats: greenhouse, slug: figma,       name: Figma}
-  - {ats: greenhouse, slug: dropbox,     name: Dropbox}
-  - {ats: greenhouse, slug: coinbase,    name: Coinbase}
-  - {ats: greenhouse, slug: reddit,      name: Reddit}
-  - {ats: lever,      slug: voleon,      name: Voleon}
+  # Pakistan — Lahore, Islamabad, Karachi / Remote Pakistan
+  - {ats: ashby, slug: imagineart, name: ImagineArt}
+  - {ats: ashby, slug: kodifly, name: Kodifly}
+  - {ats: ashby, slug: metal.so, name: Metal}
+  - {ats: ashby, slug: tajir, name: Tajir}
+  - {ats: ashby, slug: AdalFi, name: AdalFi}
+  - {ats: lever, slug: packagex, name: PackageX}
+  - {ats: lever, slug: smart-working-solutions, name: Smart Working Solutions}
+  - {ats: lever, slug: USMobile, name: US Mobile}
 
-  - {ats: ashby,      slug: openai,      name: OpenAI}
-  - {ats: ashby,      slug: ramp,        name: Ramp}
-  - {ats: ashby,      slug: linear,      name: Linear}
-  - {ats: ashby,      slug: vanta,       name: Vanta}
+  # UAE — Dubai, Abu Dhabi
+  - {ats: ashby, slug: ziina, name: Ziina}
+  - {ats: ashby, slug: algodriven, name: AlgoDriven}
+  - {ats: ashby, slug: asula, name: Asula Labs}
+  - {ats: ashby, slug: LeanTech, name: Lean Technologies}
+  - {ats: ashby, slug: northslope-technologies, name: Northslope}
+  - {ats: ashby, slug: tenex, name: TENEX.AI}
+  - {ats: ashby, slug: analog, name: Analog}
+  - {ats: ashby, slug: infinitefield, name: Field Technologies}
+  - {ats: ashby, slug: brainco, name: Brain Co.}
+  - {ats: ashby, slug: cognition, name: Cognition}

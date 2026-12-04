@@ -16,10 +16,10 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from jobhunt import mock
-from jobhunt.fetch import parse_ashby, parse_greenhouse, parse_lever, strip_html
-from jobhunt.mock import fetch_all_mock
-from jobhunt.prefilter import prefilter
+from job_radar import mock
+from job_radar.fetch import parse_ashby, parse_greenhouse, parse_lever, strip_html
+from job_radar.mock import fetch_all_mock
+from job_radar.prefilter import prefilter
 
 CONFIG = yaml.safe_load((Path(__file__).resolve().parent.parent / "config.yaml")
                         .read_text(encoding="utf-8"))
@@ -171,7 +171,7 @@ def test_wrong_city_dropped_but_remote_kept():
 def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
     """"Remote (India)" already matches the `india` location, so it is the
     wrong fixture for this. Use a remote role that names no allowed city."""
-    from jobhunt.fetch import Job
+    from job_radar.fetch import Job
     remote = Job(job_id="lever:x:1", ats="lever", company="X",
                  title="Backend Engineer", location="Remote - Global",
                  url="https://example.com", description="Go")
